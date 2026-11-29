@@ -128,22 +128,24 @@ jobs:
             exit 1
         fi
 
-        ZIP_FOUND=$(find "$OUT_DIR" -type f -name "OrangeFox*.zip" 2>/dev/null | head -n 1)
-        if [ -n "$ZIP_FOUND" ]; then
-            printf "%s\n%s\n" "$IMG_FOUND" "$ZIP_FOUND" > "${RUNNER_TEMP}/release_files.txt"
-        else
-            printf "%s\n" "$IMG_FOUND" > "${RUNNER_TEMP}/release_files.txt"
-        fi
-
-    - name: Upload to Release
-      if: env.CHECK_IMG_IS_OK == 'true'
-      uses: softprops/action-gh-release@v1
-      with:
-        files_from_file: ${{ runner.temp }}/release_files.txt
-        name: Unofficial OrangeFox for ${{ github.event.inputs.DEVICE_NAME }} (${{ env.BUILD_DATE }})
-        tag_name: build_${{ github.run_id }}
-        body: |
-          ### OrangeFox Recovery Build
-          * **Device:** Blackview MEGA 3 (`${{ github.event.inputs.DEVICE_NAME }}`)
-          * **Target Image:** `${{ env.FILE_NAME }}`
-          * **Tree Commit:** `${{ env.COMMIT_ID }}`
+        {
+            echo "RELEASE_FILES<<EOF"
+            echo "$IMG_FOUND"
+            if [ -n "$ZIP_FOUND" ]; then
+            echo "$ZIP_FOUND"
+            fi
+            echo "EOF"
+            } >> "$GITHUB_ENV"
+            
+        - name: Upload to Release
+          if: env.CHECK_IMG_IS_OK == 'true'
+          uses: softprops/action-gh-release@v1
+          with:
+          files: ${{ env.RELEASE_FILES }}
+          name: Unofficial OrangeFox for ${{ github.event.inputs.DEVICE_NAME }} (${{ env.BUILD_DATE }})
+          tag_name: build_${{ github.run_id }}
+          body: |
+            ### OrangeFox Recovery Build
+            * **Device:** Blackview MEGA 3 (`${{ github.event.inputs.DEVICE_NAME }}`)
+            * **Target Image:** `${{ env.FILE_NAME }}`
+            * **Tree Commit:** `${{ env.COMMIT_ID }}`
