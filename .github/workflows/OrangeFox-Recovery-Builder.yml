@@ -56,7 +56,7 @@ jobs:
     - name: Swap Space
       uses: pierotofy/set-swap-space@master
       with:
-        swap-size-gb: 16
+        swap-size-gb: 8
 
     - name: Checkout
       uses: actions/checkout@v4
@@ -68,7 +68,8 @@ jobs:
         cd scripts
         sudo bash setup/android_build_env.sh
         sudo apt-get clean
-        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android /mnt/* 2>/dev/null || true
+        sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/lib/android /usr/local/share/swift /mnt/* 2>/dev/null || true
+        df -h
 
     - name: Set-up Manifest & Sync
       run: |
@@ -96,16 +97,19 @@ jobs:
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
         export FOX_USE_TWRP_RECOVERY_IMAGE_BUILDER=1
+        export GOMAXPROCS=3
+        export NINJA_ARGS="-j3"
 
         lunch "twrp_${{ github.event.inputs.DEVICE_NAME }}-ap2a-eng"
         mka -j3 "${{ github.event.inputs.BUILD_TARGET }}"
 
     - name: Set Build Date
       run: echo "BUILD_DATE=$(date +%Y%m%d)" >> "$GITHUB_ENV"
-      
+
     - name: Check Output & Prepare Release
       run: |
-        OUT_DIR="${GITHUB_WORKSPACE}/OrangeFox/fox_${{ github.event.inputs.MANIFEST_BRANCH }}/out/target/product/${{ github.event.inputs.DEVICE_NAME }}"
+        FOX_ROOT="${GITHUB_WORKSPACE}/OrangeFox/fox_${{ github.event.inputs.MANIFEST_BRANCH }}"
+        OUT_DIR="${FOX_ROOT}/out/target/product/${{ github.event.inputs.DEVICE_NAME }}"
         if [ ! -d "$OUT_DIR" ]; then
             echo "ERROR: OUT_DIR does not exist: $OUT_DIR"
             exit 1
@@ -127,24 +131,41 @@ jobs:
             exit 1
         fi
 
+        ZIP_FOUND=$(find "$OUT_DIR" -type f -name "OrangeFox*.zip" 2>/dev/null | head -n 1)
+
+        mkdir -p "${RUNNER_TEMP}/release_out"
+        FINAL_IMG="${RUNNER_TEMP}/release_out/${REAL_NAME}"
+        cp "$IMG_FOUND" "$FINAL_IMG"
+
+        FINAL_ZIP=""
+        if [ -n "$ZIP_FOUND" ]; then
+            ZIP_NAME=$(basename "$ZIP_FOUND")
+            FINAL_ZIP="${RUNNER_TEMP}/release_out/${ZIP_NAME}"
+            cp "$ZIP_FOUND" "$FINAL_ZIP"
+        fi
+
+        rm -rf "${FOX_ROOT}/out"
+        df -h
+
         {
             echo "RELEASE_FILES<<EOF"
-            echo "$IMG_FOUND"
-            if [ -n "$ZIP_FOUND" ]; then
-            echo "$ZIP_FOUND"
+            echo "$FINAL_IMG"
+            if [ -n "$FINAL_ZIP" ]; then
+                echo "$FINAL_ZIP"
             fi
             echo "EOF"
-            } >> "$GITHUB_ENV"
-            
-        - name: Upload to Release
-          if: env.CHECK_IMG_IS_OK == 'true'
-          uses: softprops/action-gh-release@v1
-          with:
-          files: ${{ env.RELEASE_FILES }}
-          name: Unofficial OrangeFox for ${{ github.event.inputs.DEVICE_NAME }} (${{ env.BUILD_DATE }})
-          tag_name: build_${{ github.run_id }}
-          body: |
-            ### OrangeFox Recovery Build
-            * **Device:** Blackview MEGA 3 (`${{ github.event.inputs.DEVICE_NAME }}`)
-            * **Target Image:** `${{ env.FILE_NAME }}`
-            * **Tree Commit:** `${{ env.COMMIT_ID }}`
+        } >> "$GITHUB_ENV"
+
+    - name: Upload to Release
+      if: env.CHECK_IMG_IS_OK == 'true'
+      uses: softprops/action-gh-release@v1
+      with:
+        files: ${{ env.RELEASE_FILES }}
+        name: Unofficial OrangeFox for ${{ github.event.inputs.DEVICE_NAME }} (${{ env.BUILD_DATE }})
+        tag_name: build_${{ github.run_id }}
+        body: |
+          ### OrangeFox Recovery Build
+          * **Device:** Blackview MEGA 3 (`${{ github.event.inputs.DEVICE_NAME }}`)
+          * **Target Image:** `${{ env.FILE_NAME }}`
+          * **Tree Commit:** `${{ env.COMMIT_ID }}`
+          
