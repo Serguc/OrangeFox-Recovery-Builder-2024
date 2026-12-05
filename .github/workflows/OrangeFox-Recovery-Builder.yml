@@ -165,7 +165,7 @@ jobs:
         tag_name: build_${{ github.run_id }}
         body: |
           ### OrangeFox Recovery Build
-          * **Device:** Blackview MEGA 3 (`${{ github.event.inputs.DEVICE_NAME }}`)
+          * **Device:** Blackview MEGA 1 (`${{ github.event.inputs.DEVICE_NAME }}`)
           * **Target Image:** `${{ env.FILE_NAME }}`
           * **Tree Commit:** `${{ env.COMMIT_ID }}`
           
