@@ -96,8 +96,9 @@ jobs:
         df -h
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
+        export FOX_USE_TWRP_RECOVERY_IMAGE_BUILDER=1
         export GOMAXPROCS=2
-        export NINJA_ARGS="-j2 "
+        export NINJA_ARGS="-j2"
 
         lunch "twrp_${{ github.event.inputs.DEVICE_NAME }}-ap2a-eng"
         mka -j2 "${{ github.event.inputs.BUILD_TARGET }}"
@@ -164,7 +165,6 @@ jobs:
         tag_name: build_${{ github.run_id }}
         body: |
           ### OrangeFox Recovery Build
-          * **Device:** Blackview MEGA 1 (`${{ github.event.inputs.DEVICE_NAME }}`)
+          * **Device:** Blackview ${{ github.event.inputs.DEVICE_NAME }} (`${{ github.event.inputs.DEVICE_NAME }}`)
           * **Target Image:** `${{ env.FILE_NAME }}`
           * **Tree Commit:** `${{ env.COMMIT_ID }}`
-          
