@@ -15,7 +15,7 @@ on:
       DEVICE_TREE:
         description: 'Custom Recovery Tree'
         required: true
-        default: 'https://github.com/Serguc/recovery_device_Blackview_MEGA_1.git'
+        default: 'https://github.com/Serguc/recovery_device_Blackview_MEGA_3.git'
       DEVICE_TREE_BRANCH:
         description: 'Custom Recovery Tree Branch'
         required: true
@@ -23,11 +23,11 @@ on:
       DEVICE_PATH:
         description: 'Specify your device path'
         required: true
-        default: 'device/Blackview/MEGA_1'
+        default: 'device/Blackview/MEGA_3'
       DEVICE_NAME:
         description: 'Specify your Device Codename'
         required: true
-        default: 'MEGA_1'
+        default: 'MEGA_3'
       BUILD_TARGET:
         description: 'Build Target'
         required: true
