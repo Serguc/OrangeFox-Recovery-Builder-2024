@@ -97,11 +97,11 @@ jobs:
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
         export FOX_USE_TWRP_RECOVERY_IMAGE_BUILDER=1
-        export GOMAXPROCS=2
-        export NINJA_ARGS="-j2"
+        export GOMAXPROCS=1
+        export NINJA_ARGS="-j1"
 
         lunch "twrp_${{ github.event.inputs.DEVICE_NAME }}-ap2a-eng"
-        mka -j2 "${{ github.event.inputs.BUILD_TARGET }}"
+        mka -j1 "${{ github.event.inputs.BUILD_TARGET }}"
 
     - name: Set Build Date
       run: echo "BUILD_DATE=$(date +%Y%m%d)" >> "$GITHUB_ENV"
